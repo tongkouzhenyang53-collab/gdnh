@@ -192,11 +192,37 @@ export function SoftcreamApp() {
         <div className={styles.heroMain}>
           <p className={styles.kicker}>Soft Serve Exchange</p>
           <h1 className={styles.logoTitle} aria-label="ソフトクリーム交換">
-            <span className={styles.logoSoft}>ソフトクリーム</span>
-            <span className={styles.logoMap}>
-              <span>交</span>
-              <span>換</span>
-            </span>
+            <svg className={styles.logoSvg} viewBox="0 0 820 310" role="img" aria-hidden="true">
+              <text className={`${styles.logoSvgText} ${styles.logoSoftLine} ${styles.logoOuter}`} x="410" y="105" textAnchor="middle">
+                ソフトクリーム
+              </text>
+              <text className={`${styles.logoSvgText} ${styles.logoSoftLine} ${styles.logoSoftMiddle}`} x="410" y="105" textAnchor="middle">
+                ソフトクリーム
+              </text>
+              <text className={`${styles.logoSvgText} ${styles.logoSoftLine} ${styles.logoSoftFill}`} x="410" y="105" textAnchor="middle">
+                ソフトクリーム
+              </text>
+
+              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoOuter}`} x="315" y="255" textAnchor="middle">
+                交
+              </text>
+              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoExchangePinkMiddle}`} x="315" y="255" textAnchor="middle">
+                交
+              </text>
+              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoExchangePinkFill}`} x="315" y="255" textAnchor="middle">
+                交
+              </text>
+
+              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoOuter}`} x="505" y="255" textAnchor="middle">
+                換
+              </text>
+              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoExchangeBlueMiddle}`} x="505" y="255" textAnchor="middle">
+                換
+              </text>
+              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoExchangeBlueFill}`} x="505" y="255" textAnchor="middle">
+                換
+              </text>
+            </svg>
           </h1>
           <p className={styles.heroCatch}>
             あなたの一枚が <strong>“誰かの一枚”</strong> と交換される。
