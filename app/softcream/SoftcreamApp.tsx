@@ -94,6 +94,37 @@ function readFileAsDataUrl(file: File) {
   });
 }
 
+function loadImage(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.addEventListener("load", () => resolve(image));
+    image.addEventListener("error", () => reject(new Error("画像を読み込めませんでした")));
+    image.src = src;
+  });
+}
+
+async function readFileAsCompressedDataUrl(file: File) {
+  if (!file.type.startsWith("image/")) return readFileAsDataUrl(file);
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(objectUrl);
+    const maxLength = 1400;
+    const scale = Math.min(1, maxLength / Math.max(image.naturalWidth, image.naturalHeight));
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) return readFileAsDataUrl(file);
+    context.drawImage(image, 0, 0, width, height);
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 function pickExchange(count: number): ExchangePost {
   const item = exchangePool[count % exchangePool.length];
   return {
@@ -111,6 +142,8 @@ export function SoftcreamApp() {
   const [memo, setMemo] = useState("");
   const [photo, setPhoto] = useState("");
   const [saveNotice, setSaveNotice] = useState("");
+  const [photoStatus, setPhotoStatus] = useState("");
+  const [storageReady, setStorageReady] = useState(false);
 
   const latestExchange = exchangePosts[0] ?? null;
   const savedData = useMemo<SavedData>(() => ({ myPosts, exchangePosts }), [myPosts, exchangePosts]);
@@ -125,12 +158,19 @@ export function SoftcreamApp() {
     } catch {
       setMyPosts([]);
       setExchangePosts([]);
+    } finally {
+      setStorageReady(true);
     }
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(savedData));
-  }, [savedData]);
+    if (!storageReady) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(savedData));
+    } catch {
+      setSaveNotice("写真が多くなっています。アルバムを整理すると保存しやすくなります。");
+    }
+  }, [savedData, storageReady]);
 
   useEffect(() => {
     if (!saveNotice) return;
@@ -141,8 +181,15 @@ export function SoftcreamApp() {
   async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    setPhoto(await readFileAsDataUrl(file));
-    event.target.value = "";
+    setPhotoStatus("写真を準備中...");
+    try {
+      setPhoto(await readFileAsCompressedDataUrl(file));
+      setPhotoStatus("写真を選べました");
+    } catch {
+      setPhotoStatus("写真を読み込めませんでした。別の写真で試してください。");
+    } finally {
+      event.target.value = "";
+    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -165,6 +212,7 @@ export function SoftcreamApp() {
     setBranch("");
     setMemo("");
     setPhoto("");
+    setPhotoStatus("");
     setDate(today());
     setSaveNotice("交換アルバムと自分アルバムに保存しました");
   }
@@ -327,12 +375,13 @@ export function SoftcreamApp() {
             <div className={styles.photoButtons}>
               <label className={styles.toolButton}>
                 写真を選択
-                <input type="file" accept="image/*" onChange={handlePhotoChange} />
+                <input type="file" accept="image/*" aria-label="写真を選択" onChange={handlePhotoChange} />
               </label>
               <label className={styles.toolButton}>
                 その場で撮る
-                <input type="file" accept="image/*" capture="environment" onChange={handlePhotoChange} />
+                <input type="file" accept="image/*" capture="environment" aria-label="その場で撮る" onChange={handlePhotoChange} />
               </label>
+              {photoStatus ? <p className={styles.photoStatus}>{photoStatus}</p> : null}
             </div>
           </div>
 
