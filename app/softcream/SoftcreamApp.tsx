@@ -1,11 +1,10 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import styles from "./SoftcreamApp.module.css";
 
 type Post = {
   id: string;
-  brand: string;
   shop: string;
   branch: string;
   date: string;
@@ -15,40 +14,31 @@ type Post = {
 
 type ExchangePost = {
   id: string;
-  brand: string;
   shop: string;
   branch: string;
   memo: string;
   color: string;
 };
 
-const storageKey = "softcream-exchange-posts";
+type SavedData = {
+  myPosts: Post[];
+  exchangePosts: ExchangePost[];
+};
+
+const storageKey = "softcream-exchange-mobile-v1";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const coneImage = `${basePath}/softcream-cone.png`;
-
-const brands = [
-  "ガスト",
-  "サイゼリヤ",
-  "ジョナサン",
-  "ココス",
-  "デニーズ",
-  "ロイヤルホスト",
-  "びっくりドンキー",
-  "その他"
-];
 
 const exchangePool: ExchangePost[] = [
   {
     id: "exchange-1",
-    brand: "○○レストラン",
-    shop: "駅前店",
+    shop: "駅前レストラン",
     branch: "東京",
     memo: "てっぺんが少し右にくるん。やわらかめで、手作り感がある一枚。",
     color: "#bdefff"
   },
   {
     id: "exchange-2",
-    brand: "ファミレスメモ",
     shop: "ロードサイド店",
     branch: "大阪",
     memo: "巻きが高くて、コーンに対してまっすぐ。きれいめソフト。",
@@ -56,26 +46,32 @@ const exchangePool: ExchangePost[] = [
   },
   {
     id: "exchange-3",
-    brand: "今日の一枚",
-    shop: "ショッピングモール店",
+    shop: "モールのファミレス",
     branch: "福岡",
     memo: "下の段がふっくら。先端だけきゅっと細い、かわいい形。",
     color: "#ffd1df"
+  },
+  {
+    id: "exchange-4",
+    shop: "海の近くのお店",
+    branch: "神奈川",
+    memo: "少し斜めに伸びていて、今日だけの形って感じがする。",
+    color: "#d9f7bf"
   }
 ];
 
 const steps = [
   {
     title: "お店で見つける",
-    text: "ファミレスのソフトクリームを楽しむ。形の違いを見つけたらチャンス。"
+    text: "ファミレスでソフトクリームを見つけたら、形をそっと観察。"
   },
   {
     title: "同じルールで撮る",
-    text: "手で持って、同じ画角で1つだけ撮影。加工はしない。"
+    text: "手で持って、同じ画角で1つだけ。写真はそのまま残す。"
   },
   {
-    title: "投稿して交換する",
-    text: "自分の1枚を投稿すると、誰かの1枚が見られる。"
+    title: "投稿して交換",
+    text: "自分の1枚を出すと、誰かの1枚が魔法みたいに開く。"
   }
 ];
 
@@ -83,6 +79,10 @@ const rules = ["同じ画角で撮影", "手で持って撮影", "1つだけ写�
 
 function today() {
   return new Date().toISOString().slice(0, 10);
+}
+
+function makeId(prefix: string) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 function readFileAsDataUrl(file: File) {
@@ -94,69 +94,49 @@ function readFileAsDataUrl(file: File) {
   });
 }
 
-function makeId() {
-  return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+function pickExchange(count: number): ExchangePost {
+  const item = exchangePool[count % exchangePool.length];
+  return {
+    ...item,
+    id: makeId(item.id)
+  };
 }
 
 export function SoftcreamApp() {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [brand, setBrand] = useState(brands[0]);
-  const [customBrand, setCustomBrand] = useState("");
+  const [myPosts, setMyPosts] = useState<Post[]>([]);
+  const [exchangePosts, setExchangePosts] = useState<ExchangePost[]>([]);
   const [shop, setShop] = useState("");
   const [branch, setBranch] = useState("");
   const [date, setDate] = useState(today());
   const [memo, setMemo] = useState("");
   const [photo, setPhoto] = useState("");
-  const [cameraOpen, setCameraOpen] = useState(false);
-  const [cameraError, setCameraError] = useState("");
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const [saveNotice, setSaveNotice] = useState("");
 
-  const currentBrand = brand === "その他" ? customBrand.trim() : brand;
-  const latestPost = posts[0];
-  const revealedPost = useMemo(() => {
-    if (posts.length === 0) return null;
-    return exchangePool[(posts.length - 1) % exchangePool.length];
-  }, [posts.length]);
+  const latestExchange = exchangePosts[0] ?? null;
+  const savedData = useMemo<SavedData>(() => ({ myPosts, exchangePosts }), [myPosts, exchangePosts]);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem(storageKey);
-      if (saved) setPosts(JSON.parse(saved));
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as SavedData;
+      setMyPosts(parsed.myPosts ?? []);
+      setExchangePosts(parsed.exchangePosts ?? []);
     } catch {
-      setPosts([]);
+      setMyPosts([]);
+      setExchangePosts([]);
     }
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(posts));
-  }, [posts]);
+    localStorage.setItem(storageKey, JSON.stringify(savedData));
+  }, [savedData]);
 
   useEffect(() => {
-    if (!cameraOpen) return;
-    let active = true;
-
-    navigator.mediaDevices
-      ?.getUserMedia({ video: { facingMode: "environment" }, audio: false })
-      .then((stream) => {
-        if (!active) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) videoRef.current.srcObject = stream;
-        setCameraError("");
-      })
-      .catch(() => {
-        setCameraError("カメラを使えませんでした。写真を選ぶ、または「その場で撮る」から投稿できます。");
-      });
-
-    return () => {
-      active = false;
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    };
-  }, [cameraOpen]);
+    if (!saveNotice) return;
+    const timer = window.setTimeout(() => setSaveNotice(""), 2600);
+    return () => window.clearTimeout(timer);
+  }, [saveNotice]);
 
   async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -165,46 +145,34 @@ export function SoftcreamApp() {
     event.target.value = "";
   }
 
-  function capturePhoto() {
-    const video = videoRef.current;
-    if (!video) return;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 900;
-    canvas.height = video.videoHeight || 1200;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    setPhoto(canvas.toDataURL("image/jpeg", 0.9));
-    setCameraOpen(false);
-  }
-
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!photo || !currentBrand || !shop.trim()) return;
+    if (!photo) return;
 
     const newPost: Post = {
-      id: makeId(),
-      brand: currentBrand,
-      shop: shop.trim(),
+      id: makeId("my-soft"),
+      shop: shop.trim() || "名前未入力のお店",
       branch: branch.trim(),
       date,
       memo: memo.trim(),
       photo
     };
+    const newExchange = pickExchange(myPosts.length);
 
-    setPosts((current) => [newPost, ...current]);
+    setMyPosts((current) => [newPost, ...current]);
+    setExchangePosts((current) => [newExchange, ...current]);
     setShop("");
     setBranch("");
     setMemo("");
     setPhoto("");
     setDate(today());
-    if (brand === "その他") setCustomBrand("");
+    setSaveNotice("交換アルバムと自分アルバムに保存しました");
   }
 
-  function clearPosts() {
-    if (window.confirm("このブラウザに保存した投稿を全部消しますか？")) {
-      setPosts([]);
+  function clearAlbums() {
+    if (window.confirm("このスマホ・ブラウザに保存したアルバムを全部消しますか？")) {
+      setMyPosts([]);
+      setExchangePosts([]);
     }
   }
 
@@ -234,8 +202,8 @@ export function SoftcreamApp() {
             あなたの一枚が <strong>“誰かの一枚”</strong> と交換される。
           </p>
           <p className={styles.heroLead}>
-            ファミレスのソフトクリームは、人の手で作られているからこそ、かたちに個性があります。
-            自分の写真を1枚投稿すると、誰かが投稿した1枚が開きます。
+            写真を1枚投稿すると、交換されたソフトクリームが魔法みたいに登場します。
+            自分の投稿と交換でもらった一枚は、それぞれ別のアルバムに残ります。
           </p>
         </div>
 
@@ -247,12 +215,12 @@ export function SoftcreamApp() {
               <strong>交換</strong>
               <button type="button" aria-label="メニュー">≡</button>
             </div>
-            <ExchangePreview revealedPost={revealedPost} />
+            <ExchangePreview revealedPost={latestExchange} />
             <div className={styles.phoneCard}>
               <img src={coneImage} alt="" />
               <div>
-                <strong>{revealedPost ? revealedPost.brand : "交換待ち"}</strong>
-                <p>{revealedPost ? revealedPost.memo : "1枚投稿すると、誰かのソフトが開きます。"}</p>
+                <strong>{latestExchange ? "交換できた！" : "交換待ち"}</strong>
+                <p>{latestExchange ? latestExchange.memo : "1枚投稿すると、誰かのソフトが開きます。"}</p>
               </div>
             </div>
             <button className={styles.phonePostButton} type="button">
@@ -261,8 +229,8 @@ export function SoftcreamApp() {
             <div className={styles.phoneNav}>
               <span>交換</span>
               <span>投稿</span>
-              <span>ルール</span>
-              <span>自分の記録</span>
+              <span>交換アルバム</span>
+              <span>自分アルバム</span>
             </div>
           </div>
         </div>
@@ -332,39 +300,20 @@ export function SoftcreamApp() {
             </div>
             <div className={styles.photoButtons}>
               <label className={styles.toolButton}>
-                写真を選ぶ
+                写真を選択
                 <input type="file" accept="image/*" onChange={handlePhotoChange} />
               </label>
               <label className={styles.toolButton}>
                 その場で撮る
                 <input type="file" accept="image/*" capture="environment" onChange={handlePhotoChange} />
               </label>
-              <button className={styles.toolButton} type="button" onClick={() => setCameraOpen(true)}>
-                カメラを開く
-              </button>
             </div>
           </div>
 
           <div className={styles.fields}>
             <label>
-              ファミレス
-              <select value={brand} onChange={(event) => setBrand(event.target.value)}>
-                {brands.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-            </label>
-
-            {brand === "その他" ? (
-              <label>
-                店舗名を入力
-                <input value={customBrand} onChange={(event) => setCustomBrand(event.target.value)} placeholder="例：地元のレストラン" required />
-              </label>
-            ) : null}
-
-            <label>
-              店舗
-              <input value={shop} onChange={(event) => setShop(event.target.value)} placeholder="例：ガスト" required />
+              店舗名
+              <input value={shop} onChange={(event) => setShop(event.target.value)} placeholder="例：駅前のファミレス" />
             </label>
 
             <label>
@@ -380,10 +329,10 @@ export function SoftcreamApp() {
 
           <label className={styles.memoField}>
             ひとことメモ
-            <textarea value={memo} onChange={(event) => setMemo(event.target.value)} rows={3} placeholder="例：巻きが高くて、先端が右にぴょん。" />
+            <textarea value={memo} onChange={(event) => setMemo(event.target.value)} rows={3} placeholder="例：先端がぴょんとしていた。" />
           </label>
 
-          <button className={styles.submitButton} type="submit">
+          <button className={styles.submitButton} type="submit" disabled={!photo}>
             投稿して1枚交換する
           </button>
         </form>
@@ -393,16 +342,21 @@ export function SoftcreamApp() {
             <p>Exchange</p>
             <h2>交換で届いた一枚</h2>
           </div>
-          {revealedPost ? (
-            <article className={styles.revealedCard}>
-              <div className={styles.revealedPhoto} style={{ background: revealedPost.color }}>
+          {latestExchange ? (
+            <article className={styles.revealedCard} key={latestExchange.id}>
+              <div className={styles.magicBurst} aria-hidden="true">
+                {Array.from({ length: 12 }).map((_, index) => (
+                  <span key={index} />
+                ))}
+              </div>
+              <div className={styles.revealedPhoto} style={{ background: latestExchange.color }}>
                 <img src={coneImage} alt="交換で届いたソフトクリーム" />
               </div>
-              <span>{revealedPost.brand}</span>
+              <span>交換アルバムに保存しました</span>
               <h3>
-                {revealedPost.shop} {revealedPost.branch}
+                {latestExchange.shop} {latestExchange.branch}
               </h3>
-              <p>{revealedPost.memo}</p>
+              <p>{latestExchange.memo}</p>
             </article>
           ) : (
             <article className={styles.lockedCard}>
@@ -412,58 +366,45 @@ export function SoftcreamApp() {
             </article>
           )}
           <div className={styles.exchangeFooter}>
-            <span>あなたの投稿: {posts.length}枚</span>
-            <button type="button" onClick={clearPosts}>記録を消す</button>
+            <span>交換済み: {exchangePosts.length}枚 / 自分の投稿: {myPosts.length}枚</span>
+            <button type="button" onClick={clearAlbums}>アルバムを消す</button>
           </div>
         </section>
       </section>
 
-      <section className={styles.gallery}>
-        <div className={styles.panelHeading}>
-          <p>My Softs</p>
-          <h2>自分が交換に出した一枚</h2>
-        </div>
-        <div className={styles.cards}>
-          {posts.length === 0 ? (
-            <article className={styles.emptyCard}>
-              <img src={coneImage} alt="" />
-              <h3>まだ投稿はありません</h3>
-              <p>最初のソフトクリームを撮ると、交換が始まります。</p>
-            </article>
-          ) : (
-            posts.map((post) => (
-              <article className={styles.postCard} key={post.id}>
-                <img src={post.photo} alt={`${post.brand} ${post.branch}のソフトクリーム`} />
-                <div>
-                  <span>{post.brand}</span>
-                  <h3>
-                    {post.shop} {post.branch}
-                  </h3>
-                  <p>{post.date}</p>
-                  <p>{post.memo || "メモなし"}</p>
-                </div>
+      <section className={styles.albumSection}>
+        <Album title="交換アルバム" label="Received" items={exchangePosts} emptyText="投稿すると、交換でもらったソフトがここに残ります。" />
+        <section className={styles.album}>
+          <div className={styles.panelHeading}>
+            <p>My Album</p>
+            <h2>自分の投稿アルバム</h2>
+          </div>
+          <div className={styles.cards}>
+            {myPosts.length === 0 ? (
+              <article className={styles.emptyCard}>
+                <img src={coneImage} alt="" />
+                <h3>まだ投稿はありません</h3>
+                <p>最初のソフトクリームを撮ると、ここに保存されます。</p>
               </article>
-            ))
-          )}
-        </div>
+            ) : (
+              myPosts.map((post) => (
+                <article className={styles.postCard} key={post.id}>
+                  <img src={post.photo} alt={`${post.shop} ${post.branch}のソフトクリーム`} />
+                  <div>
+                    <span>{post.date}</span>
+                    <h3>
+                      {post.shop} {post.branch}
+                    </h3>
+                    <p>{post.memo || "メモなし"}</p>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        </section>
       </section>
 
-      {cameraOpen ? (
-        <div className={styles.cameraLayer} role="dialog" aria-modal="true" aria-label="カメラで撮影">
-          <div className={styles.cameraBox}>
-            <video ref={videoRef} autoPlay playsInline muted />
-            {cameraError ? <p className={styles.cameraError}>{cameraError}</p> : null}
-            <div className={styles.cameraActions}>
-              <button type="button" onClick={() => setCameraOpen(false)}>
-                閉じる
-              </button>
-              <button type="button" onClick={capturePhoto}>
-                撮影する
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {saveNotice ? <div className={styles.mobileSaveNote}>{saveNotice}</div> : null}
     </main>
   );
 }
@@ -481,5 +422,48 @@ function ExchangePreview({ revealedPost }: { revealedPost: ExchangePost | null }
         <span>{revealedPost ? "誰かの1枚" : "交換待ち"}</span>
       </div>
     </div>
+  );
+}
+
+function Album({
+  title,
+  label,
+  items,
+  emptyText
+}: {
+  title: string;
+  label: string;
+  items: ExchangePost[];
+  emptyText: string;
+}) {
+  return (
+    <section className={styles.album}>
+      <div className={styles.panelHeading}>
+        <p>{label}</p>
+        <h2>{title}</h2>
+      </div>
+      <div className={styles.cards}>
+        {items.length === 0 ? (
+          <article className={styles.emptyCard}>
+            <img src={coneImage} alt="" />
+            <h3>まだ保存はありません</h3>
+            <p>{emptyText}</p>
+          </article>
+        ) : (
+          items.map((item) => (
+            <article className={styles.exchangeAlbumCard} key={item.id}>
+              <div style={{ background: item.color }}>
+                <img src={coneImage} alt={`${item.shop} ${item.branch}のソフトクリーム`} />
+              </div>
+              <span>交換でもらった一枚</span>
+              <h3>
+                {item.shop} {item.branch}
+              </h3>
+              <p>{item.memo}</p>
+            </article>
+          ))
+        )}
+      </div>
+    </section>
   );
 }
