@@ -3,3 +3,4 @@ out
 node_modules
 *.log
 next-env.d.ts
+tsconfig.tsbuildinfo
