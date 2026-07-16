@@ -569,6 +569,21 @@
   font-weight: 1000;
 }
 
+.gachaStep {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0.55rem;
+  background: #ffedf3;
+}
+
+.gachaStep p {
+  min-height: 0;
+  margin: 0.35rem 0 0;
+  color: #ff4f7b;
+  font-weight: 1000;
+}
+
 .ruleBoard {
   padding: 1rem;
   border-color: #75ac5a;
@@ -765,6 +780,307 @@
 .exchangePanel {
   display: flex;
   flex-direction: column;
+}
+
+.gachaMachine {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0;
+  min-height: 430px;
+  padding: 1rem;
+  overflow: hidden;
+  border: 3px solid #12a8d9;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 24% 16%, rgba(255, 255, 255, 0.95) 0 10px, transparent 11px),
+    radial-gradient(circle at 78% 18%, rgba(255, 255, 255, 0.75) 0 8px, transparent 9px),
+    linear-gradient(180deg, #dff7ff 0%, #fffdf8 58%, #fff2df 100%);
+  text-align: center;
+}
+
+.gachaDome {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 280px);
+  aspect-ratio: 1.15;
+  border: 8px solid #ff8a00;
+  border-bottom-width: 14px;
+  border-radius: 50% 50% 42% 42%;
+  background:
+    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.88) 0 18px, transparent 19px),
+    radial-gradient(circle at 70% 68%, rgba(255, 255, 255, 0.52) 0 16px, transparent 17px),
+    rgba(172, 237, 255, 0.76);
+  box-shadow: inset 0 -18px 0 rgba(18, 168, 217, 0.16), 0 10px 0 #ffd18a;
+}
+
+.gachaDome span {
+  position: absolute;
+  width: 44px;
+  height: 34px;
+  border: 4px solid #fff;
+  border-radius: 999px;
+  background: #ff4f7b;
+  box-shadow: 0 5px 0 rgba(80, 38, 16, 0.12);
+}
+
+.gachaDome span:nth-child(1) {
+  left: 34px;
+  top: 58px;
+  background: #ffb900;
+  transform: rotate(-18deg);
+}
+
+.gachaDome span:nth-child(2) {
+  right: 36px;
+  top: 48px;
+  background: #12a8d9;
+  transform: rotate(20deg);
+}
+
+.gachaDome span:nth-child(3) {
+  left: 78px;
+  bottom: 38px;
+  background: #ff4f7b;
+}
+
+.gachaDome span:nth-child(4) {
+  right: 74px;
+  bottom: 48px;
+  background: #7fd36b;
+  transform: rotate(-10deg);
+}
+
+.gachaDome img {
+  position: relative;
+  z-index: 1;
+  width: 80px;
+  height: 116px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(156, 76, 20, 0.18));
+}
+
+.gachaRolling .gachaDome img,
+.gachaRolling .gachaDome span {
+  animation: gachaShake 420ms ease-in-out infinite;
+}
+
+.gachaBody {
+  position: relative;
+  width: min(100%, 310px);
+  min-height: 150px;
+  margin-top: -6px;
+  border: 8px solid #d84c22;
+  border-radius: 8px 8px 24px 24px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.25) 0 18%, transparent 18% 100%),
+    #ff6a00;
+  box-shadow: 0 12px 0 #b83b18;
+}
+
+.gachaWindow {
+  display: grid;
+  place-items: center;
+  width: 55%;
+  min-height: 54px;
+  margin: 1rem auto 0;
+  border: 5px solid #fff;
+  border-radius: 8px;
+  background: #fff7d5;
+  color: #ff4f7b;
+  font-size: 0.95rem;
+  font-weight: 1000;
+}
+
+.gachaHandle {
+  position: absolute;
+  right: 32px;
+  top: 62px;
+  width: 58px;
+  height: 58px;
+  border: 7px solid #5c3727;
+  border-radius: 50%;
+  background: #ffd18a;
+  box-shadow: inset 0 0 0 9px #ffb900;
+}
+
+.gachaHandle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58px;
+  height: 12px;
+  border-radius: 999px;
+  background: #5c3727;
+  transform: translate(-50%, -50%);
+}
+
+.gachaRolling .gachaHandle {
+  animation: handleSpin 700ms linear infinite;
+}
+
+.gachaSlot {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  width: 82px;
+  height: 20px;
+  border-radius: 999px;
+  background: #5c3727;
+  transform: translateX(-50%);
+}
+
+.gachaTray {
+  display: grid;
+  place-items: center;
+  width: min(100%, 250px);
+  min-height: 118px;
+  margin-top: 12px;
+  border: 6px solid #ffd18a;
+  border-radius: 8px 8px 38px 38px;
+  background: #fff7d5;
+}
+
+.capsuleWaiting,
+.capsuleRolling,
+.capsuleOpen {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 76px;
+  border: 5px solid #fff;
+  border-radius: 999px;
+  font-size: 2rem;
+  font-weight: 1000;
+  box-shadow: 0 8px 0 rgba(80, 38, 16, 0.12);
+}
+
+.capsuleWaiting {
+  background: linear-gradient(180deg, #ff4f7b 0 50%, #ffb900 51% 100%);
+  color: #fff;
+}
+
+.capsuleRolling {
+  background: linear-gradient(180deg, #12a8d9 0 50%, #ff4f7b 51% 100%);
+  color: #fff;
+  animation: capsuleDrop 800ms ease-in-out infinite;
+}
+
+.capsuleOpen {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  animation: prizePop 880ms cubic-bezier(0.2, 1.3, 0.2, 1) both;
+}
+
+.capsuleOpen img {
+  width: 66%;
+  height: 88%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(156, 76, 20, 0.18));
+}
+
+.gachaResult {
+  width: min(100%, 340px);
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 10px 20px rgba(126, 69, 26, 0.1);
+}
+
+.gachaResult span {
+  color: #ff6a00;
+  font-weight: 1000;
+}
+
+.gachaResult h3 {
+  margin: 0.35rem 0;
+}
+
+.gachaResult p {
+  margin: 0;
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.gachaCompact {
+  min-height: 0;
+  padding: 0.55rem;
+  border-width: 3px;
+}
+
+.gachaCompact .gachaDome {
+  width: 150px;
+  border-width: 5px;
+  border-bottom-width: 8px;
+}
+
+.gachaCompact .gachaDome span {
+  width: 25px;
+  height: 20px;
+  border-width: 2px;
+}
+
+.gachaCompact .gachaDome img {
+  width: 48px;
+  height: 68px;
+}
+
+.gachaCompact .gachaBody {
+  width: 175px;
+  min-height: 88px;
+  border-width: 5px;
+}
+
+.gachaCompact .gachaWindow {
+  min-height: 32px;
+  margin-top: 0.55rem;
+  border-width: 3px;
+  font-size: 0.72rem;
+}
+
+.gachaCompact .gachaHandle {
+  right: 18px;
+  top: 38px;
+  width: 34px;
+  height: 34px;
+  border-width: 4px;
+}
+
+.gachaCompact .gachaHandle::after {
+  width: 34px;
+  height: 8px;
+}
+
+.gachaCompact .gachaSlot {
+  bottom: 10px;
+  width: 50px;
+  height: 12px;
+}
+
+.gachaCompact .gachaTray {
+  width: 145px;
+  min-height: 58px;
+  margin-top: 8px;
+  border-width: 4px;
+}
+
+.gachaCompact .capsuleWaiting,
+.gachaCompact .capsuleRolling {
+  width: 58px;
+  height: 45px;
+  border-width: 3px;
+  font-size: 1.2rem;
+}
+
+.gachaCompact .capsuleOpen {
+  width: 68px;
+  height: 68px;
+  border-width: 3px;
 }
 
 .lockedCard,
@@ -1059,6 +1375,57 @@
   }
   to {
     filter: saturate(1.18) brightness(1.04);
+  }
+}
+
+@keyframes gachaShake {
+  0%, 100% {
+    transform: translateX(0) rotate(0);
+  }
+  25% {
+    transform: translateX(-5px) rotate(-5deg);
+  }
+  75% {
+    transform: translateX(5px) rotate(5deg);
+  }
+}
+
+@keyframes handleSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes capsuleDrop {
+  0% {
+    opacity: 0.45;
+    transform: translateY(-30px) rotate(-18deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(8px) rotate(18deg);
+  }
+  100% {
+    opacity: 0.8;
+    transform: translateY(0) rotate(0);
+  }
+}
+
+@keyframes prizePop {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.55) rotate(-12deg);
+    filter: blur(5px) brightness(1.6);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.12) rotate(4deg);
+    filter: blur(0) brightness(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+    filter: blur(0) brightness(1);
   }
 }
 

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ソフトクリーム交換",
-  description: "ファミレスのソフトクリーム写真を1枚投稿すると、誰かの1枚が見られる交換アプリです。"
+  title: "ソフトクリームガチャ",
+  description: "ファミレスのソフトクリーム写真を1枚投稿すると、ガチャから誰かの1枚が出てくるアプリです。"
 };
 
 export default function RootLayout({

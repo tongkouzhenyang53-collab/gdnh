@@ -12,51 +12,57 @@ type Post = {
   photo: string;
 };
 
-type ExchangePost = {
+type GachaPrize = {
   id: string;
   shop: string;
   branch: string;
   memo: string;
   color: string;
+  rarity: string;
 };
 
 type SavedData = {
-  myPosts: Post[];
-  exchangePosts: ExchangePost[];
+  myPosts?: Post[];
+  gachaPrizes?: GachaPrize[];
+  exchangePosts?: GachaPrize[];
 };
 
 const storageKey = "softcream-exchange-mobile-v1";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const coneImage = `${basePath}/softcream-cone.png`;
 
-const exchangePool: ExchangePost[] = [
+const prizePool: GachaPrize[] = [
   {
-    id: "exchange-1",
+    id: "prize-1",
     shop: "駅前レストラン",
     branch: "東京",
     memo: "てっぺんが少し右にくるん。やわらかめで、手作り感がある一枚。",
-    color: "#bdefff"
+    color: "#bdefff",
+    rarity: "ふんわりレア"
   },
   {
-    id: "exchange-2",
+    id: "prize-2",
     shop: "ロードサイド店",
     branch: "大阪",
     memo: "巻きが高くて、コーンに対してまっすぐ。きれいめソフト。",
-    color: "#ffe2a1"
+    color: "#ffe2a1",
+    rarity: "まっすぐレア"
   },
   {
-    id: "exchange-3",
+    id: "prize-3",
     shop: "モールのファミレス",
     branch: "福岡",
     memo: "下の段がふっくら。先端だけきゅっと細い、かわいい形。",
-    color: "#ffd1df"
+    color: "#ffd1df",
+    rarity: "ぷっくりレア"
   },
   {
-    id: "exchange-4",
+    id: "prize-4",
     shop: "海の近くのお店",
     branch: "神奈川",
     memo: "少し斜めに伸びていて、今日だけの形って感じがする。",
-    color: "#d9f7bf"
+    color: "#d9f7bf",
+    rarity: "きまぐれレア"
   }
 ];
 
@@ -70,8 +76,8 @@ const steps = [
     text: "手で持って、同じ画角で1つだけ。写真はそのまま残す。"
   },
   {
-    title: "投稿して交換",
-    text: "自分の1枚を出すと、誰かの1枚が魔法みたいに開く。"
+    title: "投稿してガチャ",
+    text: "自分の1枚を入れると、ガチャから誰かの1枚が出てくる。"
   }
 ];
 
@@ -125,8 +131,8 @@ async function readFileAsCompressedDataUrl(file: File) {
   }
 }
 
-function pickExchange(count: number): ExchangePost {
-  const item = exchangePool[count % exchangePool.length];
+function pickPrize(count: number): GachaPrize {
+  const item = prizePool[count % prizePool.length];
   return {
     ...item,
     id: makeId(item.id)
@@ -135,7 +141,7 @@ function pickExchange(count: number): ExchangePost {
 
 export function SoftcreamApp() {
   const [myPosts, setMyPosts] = useState<Post[]>([]);
-  const [exchangePosts, setExchangePosts] = useState<ExchangePost[]>([]);
+  const [gachaPrizes, setGachaPrizes] = useState<GachaPrize[]>([]);
   const [shop, setShop] = useState("");
   const [branch, setBranch] = useState("");
   const [date, setDate] = useState(today());
@@ -144,9 +150,10 @@ export function SoftcreamApp() {
   const [saveNotice, setSaveNotice] = useState("");
   const [photoStatus, setPhotoStatus] = useState("");
   const [storageReady, setStorageReady] = useState(false);
+  const [isRolling, setIsRolling] = useState(false);
 
-  const latestExchange = exchangePosts[0] ?? null;
-  const savedData = useMemo<SavedData>(() => ({ myPosts, exchangePosts }), [myPosts, exchangePosts]);
+  const latestPrize = gachaPrizes[0] ?? null;
+  const savedData = useMemo<SavedData>(() => ({ myPosts, gachaPrizes }), [myPosts, gachaPrizes]);
 
   useEffect(() => {
     try {
@@ -154,10 +161,10 @@ export function SoftcreamApp() {
       if (!saved) return;
       const parsed = JSON.parse(saved) as SavedData;
       setMyPosts(parsed.myPosts ?? []);
-      setExchangePosts(parsed.exchangePosts ?? []);
+      setGachaPrizes(parsed.gachaPrizes ?? parsed.exchangePosts ?? []);
     } catch {
       setMyPosts([]);
-      setExchangePosts([]);
+      setGachaPrizes([]);
     } finally {
       setStorageReady(true);
     }
@@ -194,7 +201,7 @@ export function SoftcreamApp() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!photo) return;
+    if (!photo || isRolling) return;
 
     const newPost: Post = {
       id: makeId("my-soft"),
@@ -204,23 +211,28 @@ export function SoftcreamApp() {
       memo: memo.trim(),
       photo
     };
-    const newExchange = pickExchange(myPosts.length);
+    const newPrize = pickPrize(myPosts.length);
 
     setMyPosts((current) => [newPost, ...current]);
-    setExchangePosts((current) => [newExchange, ...current]);
     setShop("");
     setBranch("");
     setMemo("");
     setPhoto("");
     setPhotoStatus("");
     setDate(today());
-    setSaveNotice("交換アルバムと自分アルバムに保存しました");
+    setIsRolling(true);
+
+    window.setTimeout(() => {
+      setGachaPrizes((current) => [newPrize, ...current]);
+      setIsRolling(false);
+      setSaveNotice("ガチャ結果と自分の投稿をアルバムに保存しました");
+    }, 950);
   }
 
   function clearAlbums() {
     if (window.confirm("このスマホ・ブラウザに保存したアルバムを全部消しますか？")) {
       setMyPosts([]);
-      setExchangePosts([]);
+      setGachaPrizes([]);
     }
   }
 
@@ -238,8 +250,8 @@ export function SoftcreamApp() {
         </div>
 
         <div className={styles.heroMain}>
-          <p className={styles.kicker}>Soft Serve Exchange</p>
-          <h1 className={styles.logoTitle} aria-label="ソフトクリーム交換">
+          <p className={styles.kicker}>Soft Serve Gacha</p>
+          <h1 className={styles.logoTitle} aria-label="ソフトクリームガチャ">
             <svg className={styles.logoSvg} viewBox="0 0 820 310" role="img" aria-hidden="true">
               <text className={`${styles.logoSvgText} ${styles.logoSoftLine} ${styles.logoOuter}`} x="410" y="105" textAnchor="middle">
                 ソフトクリーム
@@ -251,65 +263,55 @@ export function SoftcreamApp() {
                 ソフトクリーム
               </text>
 
-              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoOuter}`} x="315" y="255" textAnchor="middle">
-                交
+              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoOuter}`} x="410" y="255" textAnchor="middle">
+                ガチャ
               </text>
-              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoExchangePinkMiddle}`} x="315" y="255" textAnchor="middle">
-                交
+              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoExchangePinkMiddle}`} x="410" y="255" textAnchor="middle">
+                ガチャ
               </text>
-              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoExchangePinkFill}`} x="315" y="255" textAnchor="middle">
-                交
-              </text>
-
-              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoOuter}`} x="505" y="255" textAnchor="middle">
-                換
-              </text>
-              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoExchangeBlueMiddle}`} x="505" y="255" textAnchor="middle">
-                換
-              </text>
-              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoExchangeBlueFill}`} x="505" y="255" textAnchor="middle">
-                換
+              <text className={`${styles.logoSvgText} ${styles.logoExchangeLine} ${styles.logoExchangePinkFill}`} x="410" y="255" textAnchor="middle">
+                ガチャ
               </text>
             </svg>
           </h1>
           <p className={styles.heroCatch}>
-            あなたの一枚が <strong>“誰かの一枚”</strong> と交換される。
+            あなたの一枚で <strong>ソフトクリームガチャ</strong> が回る。
           </p>
           <p className={styles.heroLead}>
-            写真を1枚投稿すると、交換されたソフトクリームが魔法みたいに登場します。
-            自分の投稿と交換でもらった一枚は、それぞれ別のアルバムに残ります。
+            写真を1枚投稿すると、ガチャガチャから誰かのソフトクリームが出てきます。
+            自分の投稿とガチャで出た一枚は、それぞれ別のアルバムに残ります。
           </p>
         </div>
 
         <div className={styles.phoneWrap}>
           <div className={styles.phoneHand} aria-hidden="true" />
-          <div className={styles.phoneArt} aria-label="ソフトクリーム交換のプレビュー">
+          <div className={styles.phoneArt} aria-label="ソフトクリームガチャのプレビュー">
             <div className={styles.phoneTop}>
               <span>ソフトクリーム</span>
-              <strong>交換</strong>
+              <strong>ガチャ</strong>
               <button type="button" aria-label="メニュー">≡</button>
             </div>
-            <ExchangePreview revealedPost={latestExchange} />
+            <GachaMachine prize={latestPrize} isRolling={isRolling} compact />
             <div className={styles.phoneCard}>
               <img src={coneImage} alt="" />
               <div>
-                <strong>{latestExchange ? "交換できた！" : "交換待ち"}</strong>
-                <p>{latestExchange ? latestExchange.memo : "1枚投稿すると、誰かのソフトが開きます。"}</p>
+                <strong>{latestPrize ? latestPrize.rarity : "ガチャ待ち"}</strong>
+                <p>{latestPrize ? latestPrize.memo : "1枚投稿すると、カプセルがころんと出ます。"}</p>
               </div>
             </div>
             <button className={styles.phonePostButton} type="button">
-              このソフトを交換に出す！
+              1枚入れてガチャを回す！
             </button>
             <div className={styles.phoneNav}>
-              <span>交換</span>
+              <span>ガチャ</span>
               <span>投稿</span>
-              <span>交換アルバム</span>
+              <span>結果アルバム</span>
               <span>自分アルバム</span>
             </div>
           </div>
         </div>
 
-        <div className={styles.bestBadge}>今日の<br />ベストソフトを<br />交換しよう！</div>
+        <div className={styles.bestBadge}>今日の<br />ベストソフトで<br />ガチャろう！</div>
       </section>
 
       <section className={styles.guideBand} aria-label="使い方と投稿ルール">
@@ -334,11 +336,9 @@ export function SoftcreamApp() {
                   </div>
                 ) : null}
                 {index === 2 ? (
-                  <div className={styles.exchangeGrid}>
-                    <img src={coneImage} alt="" />
-                    <div className={styles.exchangeArrow}>⇄</div>
-                    <img src={coneImage} alt="" />
-                    <p>投稿したら1枚ひらく</p>
+                  <div className={styles.gachaStep}>
+                    <GachaMachine prize={latestPrize} isRolling={isRolling} compact />
+                    <p>投稿したらカプセルが出る</p>
                   </div>
                 ) : null}
               </div>
@@ -365,7 +365,7 @@ export function SoftcreamApp() {
         <form className={styles.postPanel} onSubmit={handleSubmit}>
           <div className={styles.panelHeading}>
             <p>Post</p>
-            <h2>自分の1枚を交換に出す</h2>
+            <h2>自分の1枚をガチャに入れる</h2>
           </div>
 
           <div className={styles.photoTools}>
@@ -407,48 +407,26 @@ export function SoftcreamApp() {
             <textarea value={memo} onChange={(event) => setMemo(event.target.value)} rows={3} placeholder="例：先端がぴょんとしていた。" />
           </label>
 
-          <button className={styles.submitButton} type="submit" disabled={!photo}>
-            投稿して1枚交換する
+          <button className={styles.submitButton} type="submit" disabled={!photo || isRolling}>
+            {isRolling ? "ガチャ回転中..." : "投稿してガチャを回す"}
           </button>
         </form>
 
         <section className={styles.exchangePanel}>
           <div className={styles.panelHeading}>
-            <p>Exchange</p>
-            <h2>交換で届いた一枚</h2>
+            <p>Gacha</p>
+            <h2>ガチャ結果</h2>
           </div>
-          {latestExchange ? (
-            <article className={styles.revealedCard} key={latestExchange.id}>
-              <div className={styles.magicBurst} aria-hidden="true">
-                {Array.from({ length: 12 }).map((_, index) => (
-                  <span key={index} />
-                ))}
-              </div>
-              <div className={styles.revealedPhoto} style={{ background: latestExchange.color }}>
-                <img src={coneImage} alt="交換で届いたソフトクリーム" />
-              </div>
-              <span>交換アルバムに保存しました</span>
-              <h3>
-                {latestExchange.shop} {latestExchange.branch}
-              </h3>
-              <p>{latestExchange.memo}</p>
-            </article>
-          ) : (
-            <article className={styles.lockedCard}>
-              <div className={styles.lockIcon}>?</div>
-              <h3>まだ見られません</h3>
-              <p>自分のソフトクリームを1枚投稿すると、誰かの1枚がここに開きます。</p>
-            </article>
-          )}
+          <GachaMachine prize={latestPrize} isRolling={isRolling} />
           <div className={styles.exchangeFooter}>
-            <span>交換済み: {exchangePosts.length}枚 / 自分の投稿: {myPosts.length}枚</span>
+            <span>ガチャ結果: {gachaPrizes.length}枚 / 自分の投稿: {myPosts.length}枚</span>
             <button type="button" onClick={clearAlbums}>アルバムを消す</button>
           </div>
         </section>
       </section>
 
       <section className={styles.albumSection}>
-        <Album title="交換アルバム" label="Received" items={exchangePosts} emptyText="投稿すると、交換でもらったソフトがここに残ります。" />
+        <Album title="ガチャ結果アルバム" label="Gacha Album" items={gachaPrizes} emptyText="投稿すると、ガチャで出たソフトがここに残ります。" />
         <section className={styles.album}>
           <div className={styles.panelHeading}>
             <p>My Album</p>
@@ -484,19 +462,52 @@ export function SoftcreamApp() {
   );
 }
 
-function ExchangePreview({ revealedPost }: { revealedPost: ExchangePost | null }) {
+function GachaMachine({ prize, isRolling, compact = false }: { prize: GachaPrize | null; isRolling: boolean; compact?: boolean }) {
   return (
-    <div className={styles.exchangePreview}>
-      <div className={styles.previewSlot}>
+    <article className={`${styles.gachaMachine} ${compact ? styles.gachaCompact : ""} ${isRolling ? styles.gachaRolling : ""}`}>
+      <div className={styles.gachaDome}>
+        <span />
+        <span />
+        <span />
+        <span />
         <img src={coneImage} alt="" />
-        <span>あなた</span>
       </div>
-      <div className={styles.previewArrow}>⇄</div>
-      <div className={`${styles.previewSlot} ${revealedPost ? styles.previewOpen : styles.previewLocked}`}>
-        {revealedPost ? <img src={coneImage} alt="" /> : <strong>?</strong>}
-        <span>{revealedPost ? "誰かの1枚" : "交換待ち"}</span>
+      <div className={styles.gachaBody}>
+        <div className={styles.gachaWindow}>
+          <strong>{isRolling ? "ぐるぐる..." : prize ? prize.rarity : "READY"}</strong>
+        </div>
+        <div className={styles.gachaHandle} aria-hidden="true" />
+        <div className={styles.gachaSlot} aria-hidden="true" />
       </div>
-    </div>
+      <div className={styles.gachaTray}>
+        {isRolling ? (
+          <div className={styles.capsuleRolling}>?</div>
+        ) : prize ? (
+          <div className={styles.capsuleOpen} style={{ background: prize.color }}>
+            <img src={coneImage} alt="ガチャで出たソフトクリーム" />
+          </div>
+        ) : (
+          <div className={styles.capsuleWaiting}>?</div>
+        )}
+      </div>
+      {!compact ? (
+        prize && !isRolling ? (
+          <div className={styles.gachaResult}>
+            <span>{prize.rarity}</span>
+            <h3>
+              {prize.shop} {prize.branch}
+            </h3>
+            <p>{prize.memo}</p>
+          </div>
+        ) : (
+          <div className={styles.gachaResult}>
+            <span>まだ回していません</span>
+            <h3>写真を1枚入れてね</h3>
+            <p>投稿すると、カプセルから誰かのソフトが出てきます。</p>
+          </div>
+        )
+      ) : null}
+    </article>
   );
 }
 
@@ -508,7 +519,7 @@ function Album({
 }: {
   title: string;
   label: string;
-  items: ExchangePost[];
+  items: GachaPrize[];
   emptyText: string;
 }) {
   return (
@@ -530,7 +541,7 @@ function Album({
               <div style={{ background: item.color }}>
                 <img src={coneImage} alt={`${item.shop} ${item.branch}のソフトクリーム`} />
               </div>
-              <span>交換でもらった一枚</span>
+              <span>{item.rarity}</span>
               <h3>
                 {item.shop} {item.branch}
               </h3>
