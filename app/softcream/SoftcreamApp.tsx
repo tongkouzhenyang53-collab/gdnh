@@ -470,7 +470,6 @@ function GachaMachine({ prize, isRolling, compact = false }: { prize: GachaPrize
         <span />
         <span />
         <span />
-        <img src={coneImage} alt="" />
       </div>
       <div className={styles.gachaBody}>
         <div className={styles.gachaWindow}>
@@ -483,9 +482,16 @@ function GachaMachine({ prize, isRolling, compact = false }: { prize: GachaPrize
         {isRolling ? (
           <div className={styles.capsuleRolling}>?</div>
         ) : prize ? (
-          <div className={styles.capsuleOpen} style={{ background: prize.color }}>
-            <img src={coneImage} alt="ガチャで出たソフトクリーム" />
-          </div>
+          <>
+            <div className={styles.prizeBurst} aria-hidden="true">
+              {Array.from({ length: 16 }).map((_, index) => (
+                <span key={index} />
+              ))}
+            </div>
+            <div className={styles.capsuleOpen} style={{ background: prize.color }}>
+              <img src={coneImage} alt="ガチャで出たソフトクリーム" />
+            </div>
+          </>
         ) : (
           <div className={styles.capsuleWaiting}>?</div>
         )}
